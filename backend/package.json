@@ -1,0 +1,14 @@
+{
+  "name": "bulwark-backend",
+  "version": "1.0.0",
+  "description": "Bulwark — Express and SQLite API server.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.mjs",
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
