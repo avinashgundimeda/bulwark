@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, MapPin, ShieldCheck, UserPlus } from 'lucide-react';
 import { Badge, Button, Surface } from '../../components/ui/Primitives';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { apiRequest } from '../../services/api';
 import type { TeamMemberRecord } from '../../types/bulwark';
 
@@ -15,6 +16,13 @@ function getInitials(name: string): string {
 }
 
 export const PublicAboutPage: React.FC = () => {
+  usePageMeta({
+    title: 'About & Team — Bulwark',
+    description:
+      'Learn why Bulwark was built, our authorized approach to application security, and meet our security team.',
+    path: '/about',
+  });
+
   const [members, setMembers] = useState<TeamMemberRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const location = useLocation();
@@ -120,7 +128,7 @@ export const PublicAboutPage: React.FC = () => {
                 <Surface key={member.id} className="p-6 flex flex-col justify-between gap-4">
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="w-12 h-12 rounded-full bg-[#0F172A] text-white flex items-center justify-center text-[15px] font-semibold tracking-tight shrink-0">
+                      <div className="w-12 h-12 rounded-full bg-[var(--color-dark)] text-white flex items-center justify-center text-[15px] font-semibold tracking-tight shrink-0">
                         {getInitials(member.name)}
                       </div>
                       {member.specialty && <Badge tone="brand">{member.specialty}</Badge>}

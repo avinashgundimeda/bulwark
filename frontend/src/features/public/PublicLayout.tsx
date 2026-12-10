@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ArrowRight, Lock, Menu, X } from 'lucide-react';
 import { BulwarkMark } from '../../components/shared/BulwarkMark';
+import { CookieConsentBanner, openCookieSettings } from '../../components/shared/CookieConsentBanner';
 import { Button } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
 
@@ -13,11 +14,11 @@ export const PublicLayout: React.FC = () => {
   const primaryCtaHref = user ? (user.role === 'admin' ? '/admin' : '/portal/submit-website') : '/register';
 
   const navLinks = [
-    { to: '/#services', label: 'Services', isHash: true },
-    { to: '/#how-it-works', label: 'How it works', isHash: true },
-    { to: '/pricing', label: 'Pricing', isHash: false },
-    { to: '/about', label: 'About & Team', isHash: false },
-    { to: '/contact', label: 'Contact', isHash: false },
+    { to: '/#services', label: 'Services' },
+    { to: '/#how-it-works', label: 'How it works' },
+    { to: '/pricing', label: 'Pricing' },
+    { to: '/about', label: 'About & Team' },
+    { to: '/contact', label: 'Contact' },
   ];
 
   return (
@@ -32,31 +33,21 @@ export const PublicLayout: React.FC = () => {
           </Link>
 
           <nav aria-label="Public navigation" className="hidden md:flex items-center gap-6">
-            {navLinks.map((item) =>
-              item.isHash ? (
-                <a
-                  key={item.to}
-                  href={item.to}
-                  className="text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `text-[13.5px] font-medium transition-colors ${
-                      isActive
-                        ? 'text-[var(--color-brand)]'
-                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ),
-            )}
+            {navLinks.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `text-[13.5px] font-medium transition-colors ${
+                    isActive && !item.to.includes('#')
+                      ? 'text-[var(--color-brand)] font-semibold'
+                      : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
 
           <div className="hidden md:flex items-center gap-2.5">
@@ -97,27 +88,16 @@ export const PublicLayout: React.FC = () => {
         {mobileOpen && (
           <div className="md:hidden border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-4 space-y-3">
             <div className="flex flex-col space-y-2">
-              {navLinks.map((item) =>
-                item.isHash ? (
-                  <a
-                    key={item.to}
-                    href={item.to}
-                    onClick={() => setMobileOpen(false)}
-                    className="py-1.5 text-[14px] font-medium text-[var(--color-text-secondary)]"
-                  >
-                    {item.label}
-                  </a>
-                ) : (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileOpen(false)}
-                    className="py-1.5 text-[14px] font-medium text-[var(--color-text-secondary)]"
-                  >
-                    {item.label}
-                  </Link>
-                ),
-              )}
+              {navLinks.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  className="py-1.5 text-[14px] font-medium text-[var(--color-text-secondary)]"
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
             <div className="pt-3 border-t border-[var(--color-border)] flex flex-col gap-2">
               {user ? (
@@ -145,18 +125,18 @@ export const PublicLayout: React.FC = () => {
         <Outlet />
       </main>
 
-      <footer className="bg-[#0F172A] text-slate-300 border-t border-slate-800">
+      <footer className="bg-[var(--color-dark)] text-slate-300 border-t border-[var(--color-dark-border)]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <BulwarkMark size={24} />
               <span className="text-[15px] font-semibold text-white">Bulwark</span>
             </div>
-            <p className="text-[12.5px] leading-relaxed text-slate-400">
+            <p className="text-[12.5px] leading-relaxed text-slate-300">
               Application security assessment, practical remediation guidance, and fix verification for modern
               builders and businesses.
             </p>
-            <div className="inline-flex items-center gap-1.5 text-[11.5px] text-slate-400">
+            <div className="inline-flex items-center gap-1.5 text-[11.5px] text-slate-300">
               <Lock className="w-3.5 h-3.5 text-blue-400" />
               Authorized testing only
             </div>
@@ -166,14 +146,14 @@ export const PublicLayout: React.FC = () => {
             <h3 className="text-[12px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Platform</h3>
             <ul className="space-y-2 text-[13px]">
               <li>
-                <a href="/#services" className="hover:text-white transition-colors">
+                <Link to="/#services" className="hover:text-white transition-colors">
                   Security services
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#how-it-works" className="hover:text-white transition-colors">
+                <Link to="/#how-it-works" className="hover:text-white transition-colors">
                   How Bulwark works
-                </a>
+                </Link>
               </li>
               <li>
                 <Link to="/pricing" className="hover:text-white transition-colors">
@@ -181,9 +161,9 @@ export const PublicLayout: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <a href="/#faq" className="hover:text-white transition-colors">
+                <Link to="/#faq" className="hover:text-white transition-colors">
                   FAQ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -204,6 +184,16 @@ export const PublicLayout: React.FC = () => {
               <li>
                 <Link to="/contact" className="hover:text-white transition-colors">
                   Contact us
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy-policy" className="hover:text-white transition-colors">
+                  Privacy policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="hover:text-white transition-colors">
+                  Terms & conditions
                 </Link>
               </li>
             </ul>
@@ -227,14 +217,25 @@ export const PublicLayout: React.FC = () => {
                   Talk to an expert
                 </Link>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={openCookieSettings}
+                  className="hover:text-white transition-colors cursor-pointer text-left"
+                >
+                  Cookie preferences
+                </button>
+              </li>
             </ul>
           </div>
         </div>
-        <div className="border-t border-slate-800/80 py-4 px-4 sm:px-6 text-[12px] text-slate-500 max-w-[1200px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="border-t border-[var(--color-dark-border)] py-4 px-4 sm:px-6 text-[12px] text-slate-400 max-w-[1200px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>© {new Date().getFullYear()} Bulwark. Built for authorized application security assessments.</span>
           <span>Clear findings · Practical fixes · Verified retests</span>
         </div>
       </footer>
+
+      <CookieConsentBanner />
     </div>
   );
 };

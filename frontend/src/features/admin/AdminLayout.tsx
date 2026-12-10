@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ClipboardCheck,
   DollarSign,
@@ -14,11 +14,26 @@ import {
 import { BulwarkMark } from '../../components/shared/BulwarkMark';
 import { Badge } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export const AdminLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const adminTitles: Record<string, string> = {
+    '/admin': 'Operations Overview — Bulwark Admin',
+    '/admin/assessments': 'Assessment Requests — Bulwark Admin',
+    '/admin/enquiries': 'Customer Enquiries — Bulwark Admin',
+    '/admin/findings': 'Vulnerabilities & Retests — Bulwark Admin',
+    '/admin/pricing': 'Pricing Management — Bulwark Admin',
+    '/admin/team': 'Team Management — Bulwark Admin',
+  };
+  usePageMeta({
+    title: adminTitles[location.pathname] ?? 'Admin Console — Bulwark',
+    description: 'Internal Bulwark administration workspace.',
+  });
 
   const navItems = [
     { to: '/admin', label: 'Operations overview', icon: LayoutDashboard, end: true },
@@ -35,8 +50,8 @@ export const AdminLayout: React.FC = () => {
   };
 
   const Sidebar = (
-    <div className="flex flex-col h-full bg-[#0F172A] text-slate-200 border-r border-slate-800">
-      <div className="px-4 h-[56px] flex items-center justify-between border-b border-slate-800">
+    <div className="flex flex-col h-full bg-[var(--color-dark)] text-slate-200 border-r border-[var(--color-dark-border)]">
+      <div className="px-4 h-[56px] flex items-center justify-between border-b border-[var(--color-dark-border)]">
         <Link to="/admin" className="flex items-center gap-2.5">
           <BulwarkMark size={24} />
           <div>
@@ -67,7 +82,7 @@ export const AdminLayout: React.FC = () => {
                 `flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium rounded-[var(--radius-md)] transition-colors ${
                   isActive
                     ? 'bg-blue-600/20 text-blue-300 border border-blue-500/30'
-                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                    : 'text-slate-300 hover:bg-[var(--color-dark-surface)] hover:text-white'
                 }`
               }
             >
@@ -78,7 +93,7 @@ export const AdminLayout: React.FC = () => {
         })}
       </nav>
 
-      <div className="p-3 border-t border-slate-800 flex items-center justify-between gap-2">
+      <div className="p-3 border-t border-[var(--color-dark-border)] flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[12.5px] font-medium text-white truncate">{user?.name}</div>
           <div className="text-[11px] text-slate-400 truncate">{user?.email}</div>
@@ -88,7 +103,7 @@ export const AdminLayout: React.FC = () => {
           onClick={handleLogout}
           title="Sign out"
           aria-label="Sign out"
-          className="p-1.5 rounded-[var(--radius-md)] text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+          className="p-1.5 rounded-[var(--radius-md)] text-slate-400 hover:text-white hover:bg-[var(--color-dark-surface)] cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
         </button>

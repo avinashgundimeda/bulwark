@@ -206,6 +206,17 @@ function initSchema(db) {
       summary TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS analytics_events (
+      id TEXT PRIMARY KEY,
+      event_type TEXT NOT NULL,
+      path TEXT NOT NULL,
+      label TEXT DEFAULT '',
+      load_ms INTEGER,
+      ttfb_ms INTEGER,
+      viewport TEXT DEFAULT 'desktop',
+      created_at TEXT NOT NULL
+    );
   `);
 }
 

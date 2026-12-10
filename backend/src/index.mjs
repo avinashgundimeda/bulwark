@@ -13,6 +13,16 @@ import {
   verifyPassword,
 } from './auth.mjs';
 import { openDatabase } from './db.mjs';
+import {
+  checkBotGuard,
+  createRateLimiter,
+  httpsEnforceMiddleware,
+  isValidHttpUrl,
+  securityHeadersMiddleware,
+  sanitizeEmail,
+  sanitizeSingleLine,
+  sanitizeText,
+} from './security.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 4000);
@@ -24,6 +34,25 @@ const ALLOWED_ORIGINS = new Set(
 );
 const db = openDatabase();
 const app = express();
+app.set('trust proxy', 1);
+
+app.use(httpsEnforceMiddleware);
+app.use(securityHeadersMiddleware);
+
+const authRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 25,
+  message: 'Too many authentication attempts. Please try again in a few minutes.',
+});
+const contactRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 12,
+  message: 'Too many contact submissions. Please wait a few minutes before sending another message.',
+});
+const analyticsRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 90,
+});
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
@@ -222,18 +251,29 @@ app.get('/api/public/team', (_req, res) => {
   });
 });
 
-app.post('/api/public/contact', (req, res) => {
-  const { name, email, company = '', category, subject, message } = req.body ?? {};
-  if (!name || String(name).trim().length < 2) {
+app.post('/api/public/contact', contactRateLimiter, (req, res) => {
+  const botCheck = checkBotGuard(req.body);
+  if (!botCheck.ok) {
+    return res.status(400).json({ error: botCheck.reason });
+  }
+
+  const cleanName = sanitizeSingleLine(req.body?.name, 120);
+  const cleanEmail = sanitizeEmail(req.body?.email);
+  const cleanCompany = sanitizeSingleLine(req.body?.company ?? '', 120);
+  const cleanCategory = sanitizeSingleLine(req.body?.category ?? 'General enquiry', 80);
+  const cleanSubject = sanitizeSingleLine(req.body?.subject, 160);
+  const cleanMessage = sanitizeText(req.body?.message, 4000);
+
+  if (cleanName.length < 2) {
     return res.status(400).json({ error: 'Please enter your name.' });
   }
-  if (!email || !String(email).includes('@')) {
+  if (!cleanEmail) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
-  if (!subject || String(subject).trim().length < 3) {
+  if (cleanSubject.length < 3) {
     return res.status(400).json({ error: 'Please provide a subject for your enquiry.' });
   }
-  if (!message || String(message).trim().length < 10) {
+  if (cleanMessage.length < 10) {
     return res.status(400).json({ error: 'Please provide details about your request (at least 10 characters).' });
   }
 
@@ -250,11 +290,11 @@ app.post('/api/public/contact', (req, res) => {
     id,
     code,
     req.user?.id ?? null,
-    String(name).trim(),
-    String(email).trim().toLowerCase(),
-    String(company).trim(),
-    String(category || 'General enquiry').trim(),
-    String(subject).trim(),
+    cleanName,
+    cleanEmail,
+    cleanCompany,
+    cleanCategory,
+    cleanSubject,
     now,
     now,
   );
@@ -266,8 +306,8 @@ app.post('/api/public/contact', (req, res) => {
     makeId('msg'),
     id,
     req.user ? 'customer' : 'visitor',
-    String(name).trim(),
-    String(message).trim(),
+    cleanName,
+    cleanMessage,
     now,
   );
 
@@ -280,19 +320,47 @@ app.post('/api/public/contact', (req, res) => {
   });
 });
 
+app.post('/api/public/analytics', analyticsRateLimiter, (req, res) => {
+  const eventType = sanitizeSingleLine(req.body?.eventType, 40);
+  const eventPath = sanitizeSingleLine(req.body?.path, 160);
+  const label = sanitizeSingleLine(req.body?.label ?? '', 120);
+  const viewport = sanitizeSingleLine(req.body?.viewport ?? 'desktop', 20);
+  const loadMs = typeof req.body?.loadMs === 'number' && req.body.loadMs >= 0 && req.body.loadMs < 120000 ? Math.round(req.body.loadMs) : null;
+  const ttfbMs = typeof req.body?.ttfbMs === 'number' && req.body.ttfbMs >= 0 && req.body.ttfbMs < 60000 ? Math.round(req.body.ttfbMs) : null;
+
+  if (!['page_view', 'cta_click', 'web_vital'].includes(eventType) || !eventPath.startsWith('/')) {
+    return res.status(400).json({ error: 'Invalid analytics payload.' });
+  }
+
+  db.prepare(
+    `INSERT INTO analytics_events (id, event_type, path, label, load_ms, ttfb_ms, viewport, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(makeId('evt'), eventType, eventPath, label, loadMs, ttfbMs, viewport, new Date().toISOString());
+
+  res.status(202).json({ ok: true });
+});
+
 /* ---------------- AUTH ENDPOINTS ---------------- */
 
 app.get('/api/auth/me', (req, res) => {
   res.json({ user: req.user });
 });
 
-app.post('/api/auth/register', (req, res) => {
-  const { name, email, password, confirmPassword, acceptedTerms, company = '' } = req.body ?? {};
-  if (!name || String(name).trim().length < 2) {
+app.post('/api/auth/register', authRateLimiter, (req, res) => {
+  const botCheck = checkBotGuard(req.body);
+  if (!botCheck.ok) {
+    return res.status(400).json({ error: botCheck.reason });
+  }
+
+  const { password, confirmPassword, acceptedTerms } = req.body ?? {};
+  const cleanName = sanitizeSingleLine(req.body?.name, 120);
+  const cleanEmail = sanitizeEmail(req.body?.email);
+  const cleanCompany = sanitizeSingleLine(req.body?.company ?? '', 120);
+
+  if (cleanName.length < 2) {
     return res.status(400).json({ error: 'Please enter your full name.' });
   }
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+  if (!cleanEmail) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   if (!password || String(password).length < 8) {
@@ -302,7 +370,7 @@ app.post('/api/auth/register', (req, res) => {
     return res.status(400).json({ error: 'Passwords do not match.' });
   }
   if (acceptedTerms !== true) {
-    return res.status(400).json({ error: 'You must accept the Terms of Service and Privacy Policy.' });
+    return res.status(400).json({ error: 'You must accept the Terms and Conditions and Privacy Policy.' });
   }
 
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
@@ -316,19 +384,19 @@ app.post('/api/auth/register', (req, res) => {
   db.prepare(
     `INSERT INTO users (id, name, email, password_hash, role, company, mfa_enabled, created_at)
      VALUES (?, ?, ?, ?, 'customer', ?, 0, ?)`,
-  ).run(id, String(name).trim(), cleanEmail, hashPassword(password), String(company).trim(), now);
+  ).run(id, cleanName, cleanEmail, hashPassword(password), cleanCompany, now);
 
   const user = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(id));
   const { rawToken } = createSessionRecord(db, id);
-  setSessionCookie(res, rawToken);
+  setSessionCookie(res, rawToken, req);
   logAudit(user, 'customer_registered', 'user', id, `New customer registered: ${cleanEmail}`);
 
   res.status(201).json({ user });
 });
 
-app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body ?? {};
-  const cleanEmail = String(email || '').trim().toLowerCase();
+app.post('/api/auth/login', authRateLimiter, (req, res) => {
+  const cleanEmail = sanitizeEmail(req.body?.email);
+  const password = req.body?.password;
   if (!cleanEmail || !password) {
     return res.status(400).json({ error: 'Email and password are required.' });
   }
@@ -339,7 +407,7 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   const { rawToken } = createSessionRecord(db, row.id);
-  setSessionCookie(res, rawToken);
+  setSessionCookie(res, rawToken, req);
   const user = sanitizeUser(row);
   logAudit(user, 'user_login', 'user', row.id, `${user.role} signed in.`);
 
@@ -350,13 +418,13 @@ app.post('/api/auth/logout', (req, res) => {
   if (req.sessionTokenHash) {
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(req.sessionTokenHash);
   }
-  clearSessionCookie(res);
+  clearSessionCookie(res, req);
   res.json({ ok: true });
 });
 
-app.post('/api/auth/forgot-password', (req, res) => {
-  const { email } = req.body ?? {};
-  if (!email || !String(email).includes('@')) {
+app.post('/api/auth/forgot-password', authRateLimiter, (req, res) => {
+  const cleanEmail = sanitizeEmail(req.body?.email);
+  if (!cleanEmail) {
     return res.status(400).json({ error: 'Enter a valid email address.' });
   }
   // Never reveal whether an email exists.
@@ -521,11 +589,16 @@ app.post('/api/portal/assessments', requireAuth, (req, res) => {
     authorizationConfirmed,
   } = req.body ?? {};
 
-  if (!applicationName || String(applicationName).trim().length < 2) {
+  const cleanAppName = sanitizeSingleLine(applicationName, 120);
+  const cleanUrl = sanitizeSingleLine(websiteUrl, 512);
+  const cleanAppType = sanitizeSingleLine(appType || 'Web Application', 80);
+  const cleanBuilder = sanitizeSingleLine(builder || 'Other', 60);
+  const cleanScopeNotes = sanitizeText(scopeNotes, 2000);
+
+  if (cleanAppName.length < 2) {
     return res.status(400).json({ error: 'Application name is required.' });
   }
-  const cleanUrl = String(websiteUrl || '').trim();
-  if (!/^https?:\/\/.+/i.test(cleanUrl)) {
+  if (!isValidHttpUrl(cleanUrl)) {
     return res.status(400).json({ error: 'Enter a valid http:// or https:// website URL.' });
   }
   if (!['Development', 'Staging', 'Production'].includes(environment)) {
@@ -564,10 +637,10 @@ app.post('/api/portal/assessments', requireAuth, (req, res) => {
     ).run(
       applicationId,
       uid,
-      String(applicationName).trim(),
+      cleanAppName,
       cleanUrl,
-      String(appType || 'Web Application').trim(),
-      String(builder || 'Other').trim(),
+      cleanAppType,
+      cleanBuilder,
       JSON.stringify(Array.isArray(stack) ? stack : []),
       environment,
       now,
@@ -592,7 +665,7 @@ app.post('/api/portal/assessments', requireAuth, (req, res) => {
     environment,
     initialStatus,
     environment === 'Production' ? 0 : 1,
-    String(scopeNotes).trim(),
+    cleanScopeNotes,
     now,
     now,
   );
@@ -1327,9 +1400,53 @@ app.delete('/api/admin/team/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/admin/analytics', requireAdmin, (_req, res) => {
+  const totalPageViews = db.prepare(`SELECT COUNT(*) AS cnt FROM analytics_events WHERE event_type = 'page_view'`).get().cnt;
+  const totalCtaClicks = db.prepare(`SELECT COUNT(*) AS cnt FROM analytics_events WHERE event_type = 'cta_click'`).get().cnt;
+  const topPages = db
+    .prepare(
+      `SELECT path, COUNT(*) AS views FROM analytics_events WHERE event_type = 'page_view' GROUP BY path ORDER BY views DESC LIMIT 8`,
+    )
+    .all();
+  const topCtas = db
+    .prepare(
+      `SELECT label, COUNT(*) AS clicks FROM analytics_events WHERE event_type = 'cta_click' AND label != '' GROUP BY label ORDER BY clicks DESC LIMIT 8`,
+    )
+    .all();
+  const perfStats = db
+    .prepare(
+      `SELECT ROUND(AVG(load_ms)) AS avg_load_ms, ROUND(AVG(ttfb_ms)) AS avg_ttfb_ms FROM analytics_events WHERE event_type = 'web_vital' AND load_ms IS NOT NULL`,
+    )
+    .get();
+  const viewportBreakdown = db
+    .prepare(
+      `SELECT viewport, COUNT(*) AS cnt FROM analytics_events WHERE event_type = 'page_view' GROUP BY viewport`,
+    )
+    .all();
+
+  res.json({
+    totalPageViews,
+    totalCtaClicks,
+    topPages,
+    topCtas,
+    avgLoadMs: perfStats?.avg_load_ms ?? null,
+    avgTtfbMs: perfStats?.avg_ttfb_ms ?? null,
+    viewportBreakdown,
+  });
+});
+
 // Serve production Vite build when running standalone
 const distDir = path.resolve(__dirname, '../../frontend/dist');
-app.use(express.static(distDir));
+app.use(
+  express.static(distDir, {
+    maxAge: '7d',
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.html') || filePath.endsWith('sitemap.xml') || filePath.endsWith('robots.txt')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    },
+  }),
+);
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint not found.' });

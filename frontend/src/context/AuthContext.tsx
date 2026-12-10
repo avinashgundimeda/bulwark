@@ -15,6 +15,8 @@ interface AuthContextValue {
     confirmPassword: string;
     acceptedTerms: boolean;
     company?: string;
+    website_hp?: string;
+    formStartedAt?: number;
   }) => Promise<AuthUser>;
   logout: () => Promise<void>;
   notify: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -72,6 +74,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     confirmPassword: string;
     acceptedTerms: boolean;
     company?: string;
+    website_hp?: string;
+    formStartedAt?: number;
   }) => {
     const data = await apiRequest<{ user: AuthUser }>('/api/auth/register', {
       method: 'POST',

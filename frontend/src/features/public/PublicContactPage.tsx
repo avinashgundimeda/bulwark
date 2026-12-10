@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Mail, MessageSquare } from 'lucide-react';
 import { Button, Input, Select, Surface, Textarea } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { apiRequest } from '../../services/api';
 
 const ENQUIRY_CATEGORIES = [
@@ -16,6 +17,13 @@ const ENQUIRY_CATEGORIES = [
 ];
 
 export const PublicContactPage: React.FC = () => {
+  usePageMeta({
+    title: 'Contact Us — Bulwark',
+    description:
+      'Contact the Bulwark security team about assessments, expert audits, pricing, or technical questions without submitting a website URL.',
+    path: '/contact',
+  });
+
   const { user, notify } = useAuth();
   const [searchParams] = useSearchParams();
 
@@ -30,6 +38,8 @@ export const PublicContactPage: React.FC = () => {
   );
   const [subject, setSubject] = useState(planParam ? `Enquiry about ${planParam}` : '');
   const [message, setMessage] = useState('');
+  const [websiteHp, setWebsiteHp] = useState('');
+  const [formStartedAt] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
@@ -41,7 +51,16 @@ export const PublicContactPage: React.FC = () => {
     try {
       const res = await apiRequest<{ enquiryCode: string }>('/api/public/contact', {
         method: 'POST',
-        body: JSON.stringify({ name, email, company, category, subject, message }),
+        body: JSON.stringify({
+          name,
+          email,
+          company,
+          category,
+          subject,
+          message,
+          website_hp: websiteHp,
+          formStartedAt,
+        }),
       });
       setSubmittedCode(res.enquiryCode);
       notify({ tone: 'success', title: `Enquiry ${res.enquiryCode} sent`, detail: 'Our team will reply by email.' });
@@ -114,6 +133,18 @@ export const PublicContactPage: React.FC = () => {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Bot honeypot field */}
+            <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+              <label htmlFor="contact-website-hp">Leave empty</label>
+              <input
+                id="contact-website-hp"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={websiteHp}
+                onChange={(e) => setWebsiteHp(e.target.value)}
+              />
+            </div>
             {error && (
               <div
                 role="alert"

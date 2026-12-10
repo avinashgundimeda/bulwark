@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Lock } from 'lucide-react';
 import { BulwarkMark } from '../../components/shared/BulwarkMark';
-import { Button, Input, Modal } from '../../components/ui/Primitives';
+import { Button, Input } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { apiRequest } from '../../services/api';
 
 const AuthLayout: React.FC<{
@@ -13,7 +14,7 @@ const AuthLayout: React.FC<{
 }> = ({ title, subtitle, children }) => (
   <div className="min-h-screen bg-[var(--color-canvas)] flex flex-col lg:flex-row">
     {/* Left Value Panel */}
-    <div className="lg:w-[440px] xl:w-[480px] bg-[#0F172A] text-slate-100 p-8 lg:p-11 flex flex-col justify-between shrink-0">
+    <div className="lg:w-[440px] xl:w-[480px] bg-[var(--color-dark)] text-slate-100 p-8 lg:p-11 flex flex-col justify-between shrink-0">
       <div>
         <div className="flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2.5">
@@ -34,7 +35,7 @@ const AuthLayout: React.FC<{
           with our security team—even before your website is live.
         </p>
 
-        <div className="mt-8 space-y-3 border-t border-slate-800 pt-6">
+        <div className="mt-8 space-y-3 border-t border-[var(--color-dark-border)] pt-6">
           {[
             'Submit websites or APIs with explicit authorization',
             'Track assessment progress, findings, and reports',
@@ -49,7 +50,7 @@ const AuthLayout: React.FC<{
         </div>
       </div>
 
-      <div className="mt-10 pt-5 border-t border-slate-800 flex items-center justify-between text-[12px] text-slate-400">
+      <div className="mt-10 pt-5 border-t border-[var(--color-dark-border)] flex items-center justify-between text-[12px] text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5" />
           Customer data strictly isolated
@@ -74,6 +75,12 @@ const AuthLayout: React.FC<{
 );
 
 export const LoginPage: React.FC = () => {
+  usePageMeta({
+    title: 'Sign in — Bulwark',
+    description: 'Sign in to your Bulwark customer security portal or authorized administrator console.',
+    path: '/login',
+  });
+
   const { login, notify } = useAuth();
   const navigate = useNavigate();
 
@@ -169,43 +176,6 @@ export const LoginPage: React.FC = () => {
         </Button>
       </form>
 
-      {/* Seeded Dev/Eval Account Quick Fill */}
-      <details className="mt-5 pt-4 border-t border-[var(--color-border)] text-[12px] text-[var(--color-text-secondary)]">
-        <summary className="cursor-pointer font-medium text-[var(--color-text-primary)]">
-          Seeded evaluation accounts
-        </summary>
-        <div className="mt-2.5 space-y-2">
-          <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface-inset)] border border-[var(--color-border)] flex items-center justify-between gap-2">
-            <div>
-              <div className="font-medium text-[var(--color-text-primary)]">Customer (Maya Chen)</div>
-              <div className="font-mono text-[11px] text-[var(--color-text-muted)]">maya@invoicepulse.co</div>
-            </div>
-            <Button
-              size="sm"
-              variant="secondary"
-              type="button"
-              onClick={() => void performLogin('maya@invoicepulse.co', 'CustomerBulwark!2026')}
-            >
-              Sign in
-            </Button>
-          </div>
-          <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface-inset)] border border-[var(--color-border)] flex items-center justify-between gap-2">
-            <div>
-              <div className="font-medium text-[var(--color-text-primary)]">Administrator</div>
-              <div className="font-mono text-[11px] text-[var(--color-text-muted)]">admin@bulwark.local</div>
-            </div>
-            <Button
-              size="sm"
-              variant="secondary"
-              type="button"
-              onClick={() => void performLogin('admin@bulwark.local', 'AdminBulwark!2026')}
-            >
-              Sign in
-            </Button>
-          </div>
-        </div>
-      </details>
-
       <p className="mt-5 pt-4 border-t border-[var(--color-border)] text-[12.5px] text-center text-[var(--color-text-secondary)]">
         New to Bulwark?{' '}
         <Link to="/register" className="font-medium text-[var(--color-brand)] hover:underline">
@@ -217,6 +187,12 @@ export const LoginPage: React.FC = () => {
 };
 
 export const RegisterPage: React.FC = () => {
+  usePageMeta({
+    title: 'Create Account — Bulwark',
+    description: 'Register for Bulwark to request authorized website security assessments and track fixes.',
+    path: '/register',
+  });
+
   const { register, notify } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -229,7 +205,8 @@ export const RegisterPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [termsOpen, setTermsOpen] = useState(false);
+  const [websiteHp, setWebsiteHp] = useState('');
+  const [formStartedAt] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -245,13 +222,22 @@ export const RegisterPage: React.FC = () => {
       return;
     }
     if (!acceptedTerms) {
-      setError('Please accept the Terms of Service and Privacy Policy to continue.');
+      setError('Please accept the Terms and Conditions and Privacy Policy to continue.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await register({ name, email, company, password, confirmPassword, acceptedTerms });
+      await register({
+        name,
+        email,
+        company,
+        password,
+        confirmPassword,
+        acceptedTerms,
+        website_hp: websiteHp,
+        formStartedAt,
+      });
       notify({
         tone: 'success',
         title: 'Account created',
@@ -275,6 +261,19 @@ export const RegisterPage: React.FC = () => {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
+        {/* Bot honeypot field */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label htmlFor="reg-website-hp">Website</label>
+          <input
+            id="reg-website-hp"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={websiteHp}
+            onChange={(e) => setWebsiteHp(e.target.value)}
+          />
+        </div>
+
         {error && (
           <div
             role="alert"
@@ -287,6 +286,7 @@ export const RegisterPage: React.FC = () => {
         <Input
           label="Full name"
           placeholder="Alex Rivera"
+          maxLength={120}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -296,6 +296,7 @@ export const RegisterPage: React.FC = () => {
           label="Email address"
           type="email"
           placeholder="alex@yourapp.com"
+          maxLength={254}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -304,6 +305,7 @@ export const RegisterPage: React.FC = () => {
         <Input
           label="Company or project name (optional)"
           placeholder="Acme Labs"
+          maxLength={120}
           value={company}
           onChange={(e) => setCompany(e.target.value)}
         />
@@ -320,6 +322,7 @@ export const RegisterPage: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={8}
+              maxLength={128}
               className="h-9 w-full pl-3 pr-10 text-[13px] bg-[var(--color-surface)] border border-[var(--color-border-strong)] rounded-[var(--radius-md)]"
             />
             <button
@@ -337,6 +340,7 @@ export const RegisterPage: React.FC = () => {
         <Input
           label="Confirm password"
           type={showPassword ? 'text' : 'password'}
+          maxLength={128}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
@@ -351,14 +355,19 @@ export const RegisterPage: React.FC = () => {
           />
           <span>
             I accept Bulwark’s{' '}
-            <button
-              type="button"
-              onClick={() => setTermsOpen(true)}
-              className="text-[var(--color-brand)] hover:underline cursor-pointer"
+            <Link to="/terms" target="_blank" rel="noreferrer" className="text-[var(--color-brand)] hover:underline">
+              Terms and Conditions
+            </Link>{' '}
+            and{' '}
+            <Link
+              to="/privacy-policy"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[var(--color-brand)] hover:underline"
             >
-              Terms of Service & Privacy Policy
-            </button>{' '}
-            and confirm I will only submit applications I am authorized to test.
+              Privacy Policy
+            </Link>
+            , and confirm I will only submit applications I am authorized to test.
           </span>
         </label>
 
@@ -374,34 +383,16 @@ export const RegisterPage: React.FC = () => {
           Sign in
         </Link>
       </p>
-
-      <Modal
-        open={termsOpen}
-        onClose={() => setTermsOpen(false)}
-        title="Terms of Service & Privacy Policy"
-        description="Summary of Bulwark customer authorization and data handling."
-      >
-        <div className="space-y-3 text-[13px] text-[var(--color-text-secondary)] leading-relaxed">
-          <p>
-            <strong>Authorized Testing Only:</strong> You may only submit domains, applications, or APIs that you own
-            or have explicit written permission from the owner to evaluate.
-          </p>
-          <p>
-            <strong>Privacy & Data Isolation:</strong> Application records, vulnerability findings, reports, and
-            enquiries are isolated to your customer account and reviewed only by authorized Bulwark staff.
-          </p>
-          <div className="pt-2 flex justify-end">
-            <Button size="sm" onClick={() => setTermsOpen(false)}>
-              Close
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </AuthLayout>
   );
 };
 
 export const ForgotPasswordPage: React.FC = () => {
+  usePageMeta({
+    title: 'Reset Password — Bulwark',
+    description: 'Request password reset instructions for your Bulwark account.',
+    path: '/forgot-password',
+  });
   const [email, setEmail] = useState('');
   const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -1,16 +1,34 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { Activity, ArrowRight } from 'lucide-react';
 import {
   AssessmentStatusBadge,
   EnquiryStatusBadge,
   formatRelativeDate,
 } from '../../components/shared/VerdictBadge';
 import { Surface } from '../../components/ui/Primitives';
+import { apiRequest } from '../../services/api';
 import { useAdminData } from './useAdminData';
+
+interface AnalyticsSummary {
+  totalPageViews: number;
+  totalCtaClicks: number;
+  topPages: Array<{ path: string; views: number }>;
+  topCtas: Array<{ label: string; clicks: number }>;
+  avgLoadMs: number | null;
+  avgTtfbMs: number | null;
+  viewportBreakdown: Array<{ viewport: string; cnt: number }>;
+}
 
 export const AdminOverviewPage: React.FC = () => {
   const { data, loading, error } = useAdminData();
+  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
+
+  useEffect(() => {
+    apiRequest<AnalyticsSummary>('/api/admin/analytics')
+      .then(setAnalytics)
+      .catch(() => setAnalytics(null));
+  }, []);
 
   if (loading) return <Surface className="p-8 text-[13px] text-[var(--color-text-muted)]">Loading admin overview…</Surface>;
   if (error || !data) return <Surface className="p-6 text-[13px] text-[var(--color-blocker)]">{error}</Surface>;
@@ -109,6 +127,73 @@ export const AdminOverviewPage: React.FC = () => {
           </div>
         </Surface>
       </div>
+
+      {/* Consent-Gated Website Traffic & Performance Monitoring */}
+      <Surface className="p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[var(--color-brand)]" />
+            <h2 className="text-[14.5px] font-semibold">Website analytics & performance monitoring</h2>
+          </div>
+          <span className="text-[11.5px] font-mono text-[var(--color-text-muted)]">
+            Consent-gated · First-party SQLite telemetry
+          </span>
+        </div>
+
+        {!analytics ? (
+          <p className="text-[12.5px] text-[var(--color-text-muted)]">Loading analytics summary…</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+            <div className="p-3 rounded-[var(--radius-md)] bg-[var(--color-surface-inset)] border border-[var(--color-border)]">
+              <div className="text-[11.5px] text-[var(--color-text-muted)]">Consented page views</div>
+              <div className="mt-1 text-[20px] font-semibold tabular-nums">{analytics.totalPageViews}</div>
+            </div>
+            <div className="p-3 rounded-[var(--radius-md)] bg-[var(--color-surface-inset)] border border-[var(--color-border)]">
+              <div className="text-[11.5px] text-[var(--color-text-muted)]">CTA interactions</div>
+              <div className="mt-1 text-[20px] font-semibold tabular-nums">{analytics.totalCtaClicks}</div>
+            </div>
+            <div className="p-3 rounded-[var(--radius-md)] bg-[var(--color-surface-inset)] border border-[var(--color-border)]">
+              <div className="text-[11.5px] text-[var(--color-text-muted)]">Avg page load time</div>
+              <div className="mt-1 text-[20px] font-semibold tabular-nums">
+                {analytics.avgLoadMs !== null ? `${analytics.avgLoadMs} ms` : '—'}
+              </div>
+            </div>
+            <div className="p-3 rounded-[var(--radius-md)] bg-[var(--color-surface-inset)] border border-[var(--color-border)]">
+              <div className="text-[11.5px] text-[var(--color-text-muted)]">Avg TTFB</div>
+              <div className="mt-1 text-[20px] font-semibold tabular-nums">
+                {analytics.avgTtfbMs !== null ? `${analytics.avgTtfbMs} ms` : '—'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {analytics && analytics.topPages.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 text-[12.5px]">
+            <div>
+              <div className="font-semibold text-[var(--color-text-primary)] mb-1.5">Top routes</div>
+              <div className="space-y-1">
+                {analytics.topPages.map((p) => (
+                  <div key={p.path} className="flex justify-between font-mono text-[var(--color-text-secondary)]">
+                    <span>{p.path}</span>
+                    <span className="tabular-nums">{p.views}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="font-semibold text-[var(--color-text-primary)] mb-1.5">Device breakdown</div>
+              <div className="space-y-1">
+                {analytics.viewportBreakdown.map((v) => (
+                  <div key={v.viewport} className="flex justify-between font-mono text-[var(--color-text-secondary)]">
+                    <span className="capitalize">{v.viewport}</span>
+                    <span className="tabular-nums">{v.cnt}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </Surface>
 
       <Surface>
         <div className="px-5 py-3.5 border-b border-[var(--color-border)]">

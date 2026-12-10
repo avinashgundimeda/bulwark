@@ -50,17 +50,21 @@ export function createSessionRecord(db, userId) {
   return { rawToken, expiresAt };
 }
 
-export function setSessionCookie(res, rawToken) {
+export function setSessionCookie(res, rawToken, req) {
   const maxAgeSec = Math.floor(SESSION_TTL_MS / 1000);
+  const isHttps = Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
+  const secureAttr = isHttps ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}`,
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secureAttr}`,
   );
 }
 
-export function clearSessionCookie(res) {
+export function clearSessionCookie(res, req) {
+  const isHttps = Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
+  const secureAttr = isHttps ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureAttr}`,
   );
 }

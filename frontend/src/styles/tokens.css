@@ -1,20 +1,28 @@
 :root {
-  /* Brand & Trust Cobalt */
-  --color-brand: #1D4ED8;
-  --color-brand-hover: #1E40AF;
+  /* Brand — Clean Modern Cobalt */
+  --color-sage: #2563EB;
+  --color-sage-hover: #1D4ED8;
+  --color-brand: #2563EB;
+  --color-brand-hover: #1D4ED8;
   --color-brand-subtle: #EFF6FF;
   --color-brand-border: #BFDBFE;
+  --color-brand-accent: #60A5FA;
 
-  /* Surfaces (Daylight Technical Precision) */
-  --color-canvas: #F6F8FA;
+  /* Surfaces — Crisp Daylight Slate */
+  --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
   --color-surface-muted: #F1F5F9;
-  --color-surface-inset: #F8FAFC;
-  --color-code-bg: #0F172A;
-  --color-code-surface: #1E293B;
+  --color-surface-inset: #F1F5F9;
+
+  --color-dark: #0B1120;
+  --color-dark-surface: #111827;
+  --color-dark-border: #1E293B;
+
+  --color-code-bg: #0B1120;
+  --color-code-surface: #111827;
   --color-code-text: #E2E8F0;
 
-  /* Ink & Hierarchy */
+  /* Ink & Hierarchy (WCAG AA >= 4.5:1) */
   --color-text-primary: #0F172A;
   --color-text-secondary: #475569;
   --color-text-muted: #64748B;
@@ -24,7 +32,7 @@
   --color-border-strong: #CBD5E1;
 
   /* Semantic Verdicts */
-  --color-blocker: #B91C1C;
+  --color-blocker: #DC2626;
   --color-blocker-bg: #FEF2F2;
   --color-blocker-border: #FECACA;
 
@@ -32,11 +40,11 @@
   --color-warning-bg: #FFFBEB;
   --color-warning-border: #FDE68A;
 
-  --color-verified: #047857;
+  --color-verified: #059669;
   --color-verified-bg: #ECFDF5;
   --color-verified-border: #A7F3D0;
 
-  --color-info: #1D4ED8;
+  --color-info: #2563EB;
   --color-info-bg: #EFF6FF;
   --color-info-border: #BFDBFE;
 
@@ -52,7 +60,7 @@
 
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
 
   /* Layout */
   --sidebar-width: 240px;

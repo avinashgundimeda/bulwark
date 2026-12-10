@@ -19,6 +19,7 @@ import { BulwarkMark } from '../../components/shared/BulwarkMark';
 import { formatRelativeDate } from '../../components/shared/VerdictBadge';
 import { Button } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { apiRequest } from '../../services/api';
 import type { NotificationRecord } from '../../types/bulwark';
 
@@ -29,6 +30,22 @@ export const PortalLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+
+  const portalTitles: Record<string, string> = {
+    '/portal': 'Customer Overview — Bulwark Portal',
+    '/portal/submit-website': 'Submit Website for Testing — Bulwark Portal',
+    '/portal/talk-to-expert': 'Talk to an Expert — Bulwark Portal',
+    '/portal/applications': 'My Applications — Bulwark Portal',
+    '/portal/assessments': 'My Assessments — Bulwark Portal',
+    '/portal/vulnerabilities': 'My Vulnerabilities — Bulwark Portal',
+    '/portal/reports': 'My Reports — Bulwark Portal',
+    '/portal/enquiries': 'My Enquiries — Bulwark Portal',
+    '/portal/settings': 'Account Settings — Bulwark Portal',
+  };
+  usePageMeta({
+    title: portalTitles[location.pathname] ?? 'Application Security Portal — Bulwark',
+    description: 'Manage your authorized security assessments, findings, reports, and enquiries in Bulwark.',
+  });
 
   const loadNotifications = async () => {
     try {

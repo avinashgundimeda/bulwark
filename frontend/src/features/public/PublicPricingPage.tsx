@@ -3,10 +3,18 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Button, Surface } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { apiRequest } from '../../services/api';
 import type { PricingPlanRecord } from '../../types/bulwark';
 
 export const PublicPricingPage: React.FC = () => {
+  usePageMeta({
+    title: 'Pricing & Packages — Bulwark',
+    description:
+      'Explore Bulwark security assessment plans for independent developers, startups, and enterprise teams.',
+    path: '/pricing',
+  });
+
   const { user } = useAuth();
   const [plans, setPlans] = useState<PricingPlanRecord[]>([]);
   const [loading, setLoading] = useState(true);

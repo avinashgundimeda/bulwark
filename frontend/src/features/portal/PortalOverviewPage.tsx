@@ -68,7 +68,7 @@ export const PortalOverviewPage: React.FC = () => {
 
             <Surface className="p-5 flex flex-col justify-between gap-4">
               <div className="space-y-2">
-                <div className="w-9 h-9 rounded-[var(--radius-md)] bg-[#0F172A] text-white flex items-center justify-center">
+                <div className="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--color-dark)] text-white flex items-center justify-center">
                   <UserCheck className="w-4 h-4" />
                 </div>
                 <div className="text-[11.5px] font-mono uppercase tracking-wider text-[var(--color-text-muted)] font-semibold">

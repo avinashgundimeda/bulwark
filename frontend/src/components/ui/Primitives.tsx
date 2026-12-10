@@ -14,15 +14,15 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--color-brand)] text-white hover:bg-[var(--color-brand-hover)] border border-transparent shadow-xs',
+    'bg-[var(--color-brand)] text-white font-medium hover:bg-[var(--color-brand-hover)] border border-transparent shadow-xs',
   secondary:
     'bg-[var(--color-surface)] text-[var(--color-text-primary)] border border-[var(--color-border-strong)] hover:bg-[var(--color-surface-muted)] shadow-xs',
   ghost:
     'bg-transparent text-[var(--color-text-secondary)] border border-transparent hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text-primary)]',
   destructive:
-    'bg-[var(--color-blocker)] text-white hover:bg-[#991B1B] border border-transparent shadow-xs',
+    'bg-[var(--color-blocker)] text-white hover:bg-[#B91C1C] border border-transparent shadow-xs',
   success:
-    'bg-[var(--color-verified)] text-white hover:bg-[#065F46] border border-transparent shadow-xs',
+    'bg-[var(--color-verified)] text-white hover:bg-[#047857] border border-transparent shadow-xs',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -202,7 +202,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ label, code, compact = fal
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer px-1.5 py-0.5 rounded hover:bg-slate-700/60 transition-colors"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer px-1.5 py-0.5 rounded hover:bg-slate-800 transition-colors"
           >
             {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
             {copied ? 'Copied' : 'Copy'}
